@@ -13,8 +13,8 @@ author: 'ONDEMANDENV.dev'
 
 inputs:
   allow-push:
-    description: "Push the filtered commit to the enver branch (the push re-triggers the enver = the outer loop). 'false' keeps the commit local and exposes it as a patch file."
-    default: 'false'
+    description: "Push the filtered commit to the enver branch (the push re-triggers the enver = the outer loop). Default true so a session's state survives the run: with 'false' nothing lands and the next run reads zero history. A push only happens when the run has something new to say (code, plan, or a different conclusion), and max-cycles caps the resulting loop."
+    default: 'true'
   max-steps:
     description: 'Tool calls per run. Advisory to opencode; the action kills the run at max-steps + 2.'
     default: '40'
@@ -62,6 +62,9 @@ inputs:
   opencode-bin:
     description: 'opencode executable.'
     default: 'opencode'
+  opencode-log-level:
+    description: "Pass opencode's own diagnostics (provider, transport, upstream status) to the job log. Empty = off. Use 'DEBUG' when a run fails with a generic wrapper error such as UnknownError, whose message and `ref` do not name the cause; the stderr already captured by the action only carries what opencode chose to print without this."
+    default: ''
 
 outputs:
   verdict:
@@ -78,6 +81,8 @@ outputs:
     description: 'Tool calls the model made.'
   cost-usd:
     description: 'Cost reported by opencode.'
+  events-file:
+    description: 'Path to the run''s raw NDJSON event stream (also uploaded as an artifact, `aiAgentDev-events-<session>-run-<n>-attempt-<a>`).'
 
 runs:
   using: node20
