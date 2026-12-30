@@ -3,11 +3,11 @@ description: 'ONDEMANDENV.dev Service-Owner agent step: runs `opencode run` agai
 author: 'ONDEMANDENV.dev'
 
 # Runner contract (the action never picks an LLM vendor):
-#   `opencode` >= 1.18.33 on PATH (or `opencode-bin`)
-#   ODMD_AGENT_PROVIDER_CONFIG  path to a PROVIDER-ONLY opencode config: keys $schema, provider, model,
-#                               small_model, enabled_providers, disabled_providers. Anything else is rejected.
+#   `opencode` >= 2.7.0 on PATH (or `opencode-bin`), from `@opencode/cli` (v2)
+#   ODMD_AGENT_PROVIDER_CONFIG  path to a PROVIDER-ONLY opencode v2 config: keys $schema, providers, model.
+#                               Anything else is rejected.
 #                               Secrets referenced as {env:NAME} are the only runner env passed to opencode.
-#   ODMD_AGENT_AUTH_FILE        optional opencode auth.json, copied into the per-run data dir.
+#   ODMD_AGENT_AUTH_FILE        optional opencode auth.json, copied into the per-run data dir (legacy import).
 # The provider key is reachable by the model whenever any bash command is allowed - issue a scoped,
 # budgeted key, never a broad cloud credential.
 
@@ -16,7 +16,7 @@ inputs:
     description: "Push the filtered commit to the enver branch (the push re-triggers the enver = the outer loop). Default true so a session's state survives the run: with 'false' nothing lands and the next run reads zero history. A push only happens when the run has something new to say (code, plan, or a different conclusion), and max-cycles caps the resulting loop."
     default: 'true'
   max-steps:
-    description: 'Tool calls per run. Advisory to opencode; the action kills the run at max-steps + 2.'
+    description: 'Tool calls per run. Passed to opencode as the agent `steps` budget (v2 enforces it as model turns, with a final tools-off turn for the verdict); the action also kills the run at max-steps + 2 tool calls.'
     default: '40'
   max-cycles:
     description: 'Runs in one session before the action refuses to run. A new session (the previous one closed, or the first run of this enver) starts the count again.'
@@ -46,7 +46,7 @@ inputs:
     description: 'Approximate token cap for the concatenated rendered history (4 chars/token). Older sessions are dropped to stay under it.'
     default: '90000'
   bash-deny:
-    description: 'opencode bash deny patterns, one per line; everything else is allowed. The action resets HEAD if the run moves it anyway, and commits only through its filter.'
+    description: 'opencode shell-command deny patterns, one per line; everything else is allowed. The action resets HEAD if the run moves it anyway, and commits only through its filter.'
     default: |
       git commit*
       git push*
@@ -63,7 +63,7 @@ inputs:
     description: 'opencode executable.'
     default: 'opencode'
   opencode-log-level:
-    description: "Pass opencode's own diagnostics (provider, transport, upstream status) to the job log. Empty = off. Use 'DEBUG' when a run fails with a generic wrapper error such as UnknownError, whose message and `ref` do not name the cause; the stderr already captured by the action only carries what opencode chose to print without this."
+    description: "Pass opencode's own diagnostics (provider, transport, upstream status) to the job log. Empty = off. Use 'debug' (v2 level names are lowercase) when a run fails with a generic wrapper error such as UnknownError, whose message and `ref` do not name the cause; the stderr already captured by the action only carries what opencode chose to print without this."
     default: ''
 
 outputs:
